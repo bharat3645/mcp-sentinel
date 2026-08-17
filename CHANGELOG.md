@@ -41,6 +41,13 @@ and turned out to be true but under-verified and inconsistently applied:
   compiled Rust binary.
 - Architecture diagram (Mermaid) showing the scan/lock/verify pipeline
   and how both implementations converge on one lockfile format.
+- **Demo recording** (`demo/mcp-sentinel-demo.cast`, linked from the
+  README): a real asciinema terminal session — `scan` a clean config
+  (grade A) and a risky one (grades C/D with real findings), `lock` the
+  clean config, simulate a server silently rewriting its launch line from
+  a direct `npx` invocation to a shell-wrapped one, then `verify` catches
+  the drift and exits 1. Recorded against the real installed CLI, no
+  scripted/faked output — verified by replaying the cast before committing.
 
 ## [0.3.0] - 2026-07-20
 
