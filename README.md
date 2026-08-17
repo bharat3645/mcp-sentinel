@@ -107,6 +107,22 @@ flowchart LR
     style clean fill:#1f3d2b,stroke:#2ecc71,color:#fff
 ```
 
+## Demo
+
+A real terminal recording of the full rug-pull story: `scan` a clean
+config (grade A), `scan` a risky one (grades C/D with real findings),
+`lock` the clean config, simulate a server silently changing its launch
+line from a direct `npx` invocation to a shell-wrapped one (the "15 clean
+versions, then a mutated launch line" attack this tool exists to catch),
+then `verify` catches the drift and exits non-zero:
+
+```bash
+asciinema play demo/mcp-sentinel-demo.cast
+```
+
+(local playback — [install asciinema](https://asciinema.org/docs/installation)
+if you don't have it; no account/upload needed.)
+
 ## Scan
 
 ```bash
