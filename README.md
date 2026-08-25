@@ -20,6 +20,31 @@ JSON file(s) you point it at — it never contacts a registry, never executes
 the servers it's scanning, and never phones home. That's a deliberate design
 choice: a tool meant to catch supply-chain risk shouldn't introduce its own.
 
+```mermaid
+flowchart LR
+    cfg["mcp.json /\nclaude_desktop_config.json"]
+    scan{{"scan"}}
+    grade["A–F grade\nper server"]
+    lock{{"lock"}}
+    file[("mcp-sentinel.lock")]
+    verify{{"verify\n(CI / cron)"}}
+    ok(["exit 0 — clean"])
+    drift(["exit 1 — DRIFT,\nfails the build"])
+
+    cfg --> scan --> grade
+    cfg --> lock --> file
+    file --> verify
+    cfg -. rescan .-> verify
+    verify -- match --> ok
+    verify -- mismatch --> drift
+
+    style drift fill:#5a1f1f,stroke:#c0392b,color:#fff
+    style ok fill:#1f3d2b,stroke:#2ecc71,color:#fff
+```
+
+One pass grades what you have today; locking and re-verifying later is what
+catches a server that mutates *after* you approved it.
+
 ## Why
 
 MCP adoption has exploded through 2026 as the standard interoperability
