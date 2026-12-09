@@ -15,7 +15,8 @@ file using the same `mcpServers` shape, and it:
   rug-pull detection: the attack that ships 15 clean versions and then
   silently changes a launch line or a tool description.
 
-**Zero network calls. Zero third-party dependencies.** It only reads the
+**Zero network calls. Zero third-party dependencies in the Python CLI** (the
+Rust CLI in `rust/` uses `serde_json`, `sha2` and `regex`). It only reads the
 JSON file(s) you point it at — it never contacts a registry, never executes
 the servers it's scanning, and never phones home. That's a deliberate design
 choice: a tool meant to catch supply-chain risk shouldn't introduce its own.
