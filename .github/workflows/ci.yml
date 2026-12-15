@@ -72,3 +72,44 @@ jobs:
       - run: bash tests/cross_lang_diff.sh
         env:
           PYTHONPATH: ${{ github.workspace }}
+
+  action:
+    # Self-test of the composite action (action.yml) as a consumer uses it:
+    # the committed lockfile must verify clean, and a tools capture with one
+    # changed tool description (the rug-pull shape) must fail the step.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Action on the pinned fixture (must pass)
+        id: clean
+        uses: ./
+        with:
+          working-directory: tests/fixtures/action
+          config: mcp.json
+          tools: github=github-tools.json
+      - name: Action on a drifted tool description (must fail)
+        id: drift
+        uses: ./
+        continue-on-error: true
+        with:
+          working-directory: tests/fixtures/action
+          config: mcp.json
+          tools: github=github-tools-drifted.json
+      - name: Check outcomes
+        env:
+          CLEAN_DRIFT: ${{ steps.clean.outputs.drift }}
+          CLEAN_CODE: ${{ steps.clean.outputs.exit-code }}
+          DRIFT_OUTCOME: ${{ steps.drift.outcome }}
+          DRIFT_DRIFT: ${{ steps.drift.outputs.drift }}
+          DRIFT_CODE: ${{ steps.drift.outputs.exit-code }}
+        run: |
+          set -eu
+          echo "clean=$CLEAN_DRIFT/$CLEAN_CODE drift=$DRIFT_OUTCOME/$DRIFT_DRIFT/$DRIFT_CODE"
+          test "$CLEAN_DRIFT" = false
+          test "$CLEAN_CODE" = 0
+          test "$DRIFT_OUTCOME" = failure
+          test "$DRIFT_DRIFT" = true
+          test "$DRIFT_CODE" = 1
