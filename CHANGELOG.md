@@ -5,6 +5,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions
 
 ## [Unreleased]
 
+### Added
+- `action.yml`: composite GitHub Action running `verify` (inputs `config`,
+  `lock`, `tools`, `fail`, `working-directory`; outputs `drift`, `exit-code`;
+  verify output in the job summary).
+- CI job `action` runs the action on a pinned fixture (must pass) and on the
+  same config with one changed tool description (must fail).
+- `tests/test_action.py` runs the action's script under `bash -e` the way a
+  runner does (clean, drift, `fail: false`, missing config).
+
 Production-polish sprint. A "byte-compatible lockfiles" claim from 0.3.0
 was checked directly against the real repo rather than taken on faith,
 and turned out to be true but under-verified and inconsistently applied:

@@ -1,0 +1,18 @@
+{
+  "generatedBy": "mcp-sentinel 0.3.0",
+  "lockfileVersion": 1,
+  "servers": {
+    "github": {
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github@2025.4.8"
+      ],
+      "command": "npx",
+      "entryHash": "sha256:a497b50e462aede766aa402933c21198205fdad3cda76dacc5e5db9a3cf1c0a9",
+      "envKeys": [
+        "GITHUB_PERSONAL_ACCESS_TOKEN"
+      ],
+      "toolsHash": "sha256:318c697c93f4686ddb2b6e298afb6567a6ee031c0b06b08d503c210d3e903cf1"
+    }
+  }
+}

@@ -207,6 +207,31 @@ DRIFT: mcp.json no longer matches mcp-sentinel.lock:
           the rug-pull shape: re-review before trusting.
 ```
 
+### In GitHub Actions
+
+`verify` ships as a composite action, so the rug-pull check is one step.
+Commit `mcp-sentinel.lock` (and any `tools/list` captures) next to your
+config, then:
+
+```yaml
+- uses: actions/setup-python@v5   # any Python >= 3.9; ubuntu runners already have one
+  with:
+    python-version: "3.12"
+- uses: bharat3645/mcp-sentinel@main
+  with:
+    config: .cursor/mcp.json
+    tools: |
+      github=captures/github-tools.json
+```
+
+Inputs: `config` (required), `lock` (default: `mcp-sentinel.lock` next to
+the config), `tools` (`NAME=PATH`, one per line), `fail` (`'false'` reports
+without failing), `working-directory`. Outputs: `drift` (`true`/`false`) and
+`exit-code` (0 no drift, 1 drift, 2 error). The verify output also goes to
+the job summary. This repo's CI runs the action on itself (job `action`):
+the pinned fixture in `tests/fixtures/action/` must pass, and the same
+config with one changed tool description must fail.
+
 ### What goes in the lockfile (and what deliberately doesn't)
 
 | Recorded | Not recorded |
@@ -241,8 +266,9 @@ a tool description does.
 python -m unittest discover -s tests -v
 ```
 
-37 tests, stdlib `unittest` only (no `pytest` dependency required). CI runs
-the suite on Python 3.9–3.13 plus a lock/verify dogfood roundtrip.
+41 tests, stdlib `unittest` only (no `pytest` dependency required). CI runs
+the suite on Python 3.9–3.13 plus a lock/verify dogfood roundtrip, and a
+self-test of the GitHub Action (`action.yml`) on a clean and a drifted fixture.
 
 Rust port:
 

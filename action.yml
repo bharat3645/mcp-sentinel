@@ -1,0 +1,83 @@
+name: mcp-sentinel verify
+description: >-
+  Fail the build when an MCP config drifts from its mcp-sentinel.lock: changed
+  launch command or args, new env var names, added servers, or tool
+  descriptions and schemas that changed since you locked them (the rug-pull
+  shape). Offline, standard-library Python only.
+author: Bharat Singh Parihar
+branding:
+  icon: lock
+  color: red
+
+inputs:
+  config:
+    description: Path to the MCP config JSON, relative to working-directory.
+    required: true
+  lock:
+    description: Lockfile path. Empty = mcp-sentinel.lock next to the config.
+    required: false
+    default: ""
+  tools:
+    description: >-
+      Captured tools/list JSON per server, as NAME=PATH, one per line or
+      space-separated. Each is checked against the pinned tool-schema hash.
+    required: false
+    default: ""
+  fail:
+    description: "'false' reports drift but never fails the step (outputs are still set)."
+    required: false
+    default: "true"
+  working-directory:
+    description: Directory the paths above are relative to.
+    required: false
+    default: "."
+
+outputs:
+  drift:
+    description: "'true' if verify found drift, 'false' if the config matches the lockfile."
+    value: ${{ steps.verify.outputs.drift }}
+  exit-code:
+    description: "verify exit code: 0 no drift, 1 drift, 2 error (missing file, bad JSON)."
+    value: ${{ steps.verify.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MCPS_HOME: ${{ github.action_path }}
+        MCPS_CONFIG: ${{ inputs.config }}
+        MCPS_LOCK: ${{ inputs.lock }}
+        MCPS_TOOLS: ${{ inputs.tools }}
+        MCPS_FAIL: ${{ inputs.fail }}
+      run: |
+        set +e -u -o pipefail   # the runner starts bash with -e; verify's exit code is data here
+        py=$(command -v python3 || command -v python) \
+          || { echo "::error::mcp-sentinel needs Python >= 3.9 on the runner (actions/setup-python)"; exit 2; }
+        args=(verify "$MCPS_CONFIG")
+        [ -n "$MCPS_LOCK" ] && args+=(--lock "$MCPS_LOCK")
+        for t in $MCPS_TOOLS; do args+=(--tools "$t"); done
+
+        out=$(PYTHONPATH="$MCPS_HOME" "$py" -m mcp_sentinel.cli "${args[@]}" 2>&1)
+        code=$?
+        echo "$out"
+
+        drift=false
+        [ "$code" -eq 1 ] && drift=true
+        echo "drift=$drift" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        {
+          echo "### mcp-sentinel verify: $([ "$code" -eq 0 ] && echo 'no drift' || { [ "$code" -eq 1 ] && echo 'DRIFT' || echo 'error'; })"
+          echo
+          echo '```'
+          echo "$out"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+        if [ "$code" -ne 0 ]; then
+          echo "::error title=mcp-sentinel::$([ "$code" -eq 1 ] && echo "$MCPS_CONFIG drifted from its lockfile" || echo "verify failed with exit code $code")"
+          [ "$MCPS_FAIL" = "false" ] && exit 0
+          exit "$code"
+        fi
